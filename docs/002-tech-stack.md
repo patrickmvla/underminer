@@ -137,6 +137,40 @@ Everything is a Server Component until it physically cannot be. This is non-nego
 - No built-in RPC or type inference
 - ~500 KB vs Hono's ~14 KB
 
+**Hono RPC — End-to-End Type Safety:**
+
+We use Hono RPC for type-safe API calls from the client. The RPC client (`hc`) infers request/response types directly from route definitions — no code generation, no schema syncing, no drift.
+
+```
+Server: app.get('/memes', zValidator('query', schema), handler)
+                                      ↓ TypeScript infers
+Client: client.memes.$get({ query: { cursor: '...' } })
+                                      ↓ fully typed response
+const data = await res.json()  // { memes: Meme[], nextCursor: string | null }
+```
+
+**Critical RPC rules:**
+1. **All routes MUST be chained** — `.get().post().put()` on the same expression. Statement-style (`app.get()` on separate lines) loses type information.
+2. **Export `typeof routes`**, not `typeof app` — the variable capturing chained calls carries the types.
+3. **`zValidator` input types propagate to the client automatically** — the RPC client knows the exact Zod schema shape.
+4. **Never use `c.notFound()` in route handlers** — it returns an untyped response. Use `c.json({ error }, 404)`.
+5. **RPC client initialized at `src/lib/rpc.ts`** with `hc<AppType>('/api')` and `credentials: 'include'` for session cookies.
+
+**Integration with TanStack Query:**
+
+```typescript
+// RPC calls wrap naturally in TanStack Query
+const { data } = useInfiniteQuery({
+  queryKey: ['memes'],
+  queryFn: async ({ pageParam }) => {
+    const res = await client.memes.$get({ query: { cursor: pageParam } })
+    if (!res.ok) throw new Error('Failed to fetch memes')
+    return res.json()
+  },
+  getNextPageParam: (lastPage) => lastPage.nextCursor,
+})
+```
+
 ---
 
 ### 4. Drizzle ORM
