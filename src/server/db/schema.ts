@@ -7,6 +7,7 @@ import {
   pgEnum,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
+import { relations } from 'drizzle-orm'
 
 // ─── Enums ───────────────────────────────────────────────
 
@@ -105,6 +106,7 @@ export const verifications = pgTable('verifications', {
 
 export const memes = pgTable('memes', {
   id: uuid('id').primaryKey().defaultRandom(),
+  slug: text('slug').notNull().unique(),
   submittedBy: text('submitted_by')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
@@ -183,3 +185,32 @@ export const downloads = pgTable('downloads', {
     .notNull()
     .defaultNow(),
 })
+
+// ─── Relations ───────────────────────────────────────────
+
+export const usersRelations = relations(users, ({ many }) => ({
+  memes: many(memes),
+  comments: many(comments),
+  upvotes: many(upvotes),
+}))
+
+export const memesRelations = relations(memes, ({ one, many }) => ({
+  author: one(users, { fields: [memes.submittedBy], references: [users.id] }),
+  comments: many(comments),
+  upvotes: many(upvotes),
+  downloads: many(downloads),
+}))
+
+export const commentsRelations = relations(comments, ({ one }) => ({
+  meme: one(memes, { fields: [comments.memeId], references: [memes.id] }),
+  user: one(users, { fields: [comments.userId], references: [users.id] }),
+}))
+
+export const upvotesRelations = relations(upvotes, ({ one }) => ({
+  meme: one(memes, { fields: [upvotes.memeId], references: [memes.id] }),
+  user: one(users, { fields: [upvotes.userId], references: [users.id] }),
+}))
+
+export const downloadsRelations = relations(downloads, ({ one }) => ({
+  meme: one(memes, { fields: [downloads.memeId], references: [memes.id] }),
+}))

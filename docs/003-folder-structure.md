@@ -97,16 +97,12 @@ src/features/
 │   │   ├── meme-feed.tsx             ← 'use client' — useInfiniteQuery + TanStack Virtual
 │   │   ├── meme-card.tsx             ← Server Component — displays meme data, zero JS
 │   │   ├── upvote-button.tsx         ← 'use client' — useMutation optimistic toggle
-│   │   ├── scroll-trigger.tsx        ← 'use client' — IntersectionObserver sentinel
 │   │   └── sort-toggle.tsx           ← New | Hot | Top (future)
 │   ├── hooks/
 │   │   ├── use-infinite-memes.ts     ← useInfiniteQuery with cursor pagination
-│   │   ├── use-upvote.ts             ← useMutation + optimistic cache update
-│   │   └── use-scroll-trigger.ts     ← IntersectionObserver + fetchNextPage
-│   ├── api/
-│   │   └── feed-routes.ts            ← GET /api/memes (paginated)
+│   │   └── use-upvote.ts             ← useMutation + optimistic cache update
 │   ├── services/
-│   │   └── meme-service.ts           ← DB queries for feed (used by Server Component + API)
+│   │   └── meme-service.ts           ← DB queries (called by Server Components + Hono routes)
 │   └── types.ts
 │
 ├── meme-detail/
@@ -118,10 +114,6 @@ src/features/
 │   ├── hooks/
 │   │   ├── use-comments.ts           ← fetch + tree building
 │   │   └── use-comment-submit.ts     ← submit with optimistic insert
-│   ├── api/
-│   │   ├── meme-routes.ts            ← GET /api/memes/:id
-│   │   ├── comment-routes.ts         ← GET/POST /api/memes/:id/comments
-│   │   └── download-routes.ts        ← GET /api/memes/:id/download
 │   ├── services/
 │   │   ├── comment-service.ts        ← comment CRUD + depth logic
 │   │   └── download-service.ts       ← R2 stream + counter increment
@@ -132,8 +124,6 @@ src/features/
 │   │   ├── upload-form.tsx            ← drag-and-drop + file input
 │   │   ├── upload-preview.tsx         ← preview before submit
 │   │   └── upload-progress.tsx        ← processing state feedback
-│   ├── api/
-│   │   └── upload-routes.ts           ← POST /api/memes/upload
 │   ├── services/
 │   │   ├── image-processor.ts         ← Sharp pipeline (resize, webp, exif, blurhash)
 │   │   ├── ocr-service.ts             ← Tesseract.js text extraction
@@ -144,8 +134,6 @@ src/features/
 │   ├── components/
 │   │   ├── approval-queue.tsx         ← grid of pending memes
 │   │   └── admin-meme-card.tsx        ← meme card with approve/reject
-│   ├── api/
-│   │   └── admin-routes.ts            ← PATCH /api/admin/memes/:id (approve/reject)
 │   ├── services/
 │   │   └── admin-service.ts           ← approval logic + R2 cleanup on reject
 │   └── types.ts
@@ -154,58 +142,77 @@ src/features/
     ├── components/
     │   ├── sign-in-button.tsx          ← Google OAuth trigger
     │   └── user-menu.tsx               ← avatar + dropdown (sign out)
-    ├── config/
-    │   ├── auth-server.ts              ← Better Auth server instance
-    │   └── auth-client.ts              ← Better Auth client instance
     └── types.ts
+```
+
+**Key pattern: features own services, components, hooks. Hono routes live under `server/`.**
+
+A Server Component calls the service directly (same server, no HTTP). The Hono route also calls the service (for client-side RPC). Two consumers, one service, no duplication.
+
+```
+Server Component (page.tsx) → features/*/services/ → DB
+Client Component → RPC → server/api/routes/ → features/*/services/ → DB
 ```
 
 ---
 
-### `src/server/` — Shared Server Infrastructure
+### `src/server/` — Server Infrastructure + API Routes
 
-Not feature logic. Infrastructure that all features depend on.
+All Hono routes, middleware, and DB infrastructure. Routes are thin — they validate input, call a feature service, and return JSON.
 
 ```
 src/server/
 ├── api/
-│   ├── index.ts                      ← Hono app creation, global middleware
-│   ├── routes.ts                     ← imports + mounts all feature routes
+│   ├── index.ts                      ← Hono app, global middleware, error handlers, mounts routes
+│   ├── routes/
+│   │   ├── feed.ts                   ← GET /api/memes (calls feed service)
+│   │   ├── meme.ts                   ← GET /api/memes/:id (calls meme-detail service)
+│   │   ├── comments.ts              ← GET/POST /api/memes/:id/comments
+│   │   ├── download.ts              ← GET /api/memes/:id/download
+│   │   ├── upload.ts                ← POST /api/memes/upload
+│   │   └── admin.ts                 ← PATCH /api/admin/memes/:id
 │   └── middleware/
 │       ├── auth.ts                   ← session validation middleware
 │       ├── admin.ts                  ← admin role check middleware
 │       └── rate-limit.ts             ← basic rate limiting
 └── db/
     ├── index.ts                      ← Drizzle client (Supabase connection string)
-    ├── schema.ts                     ← all table definitions
+    ├── schema.ts                     ← all table definitions + relations
     └── migrations/                   ← Drizzle-generated SQL migrations
 ```
 
-**Why `schema.ts` is one file:** Drizzle schemas reference each other (foreign keys). `comment` references `meme`, `meme` references `user`, `upvote` references both. One schema file with clear sections avoids circular import issues.
+**Why routes live under `server/`, not `features/`:** Hono routes are server infrastructure — they handle HTTP concerns (validation, status codes, response formatting). Business logic lives in feature services. This separation means a feature service can be called by a Server Component (no HTTP) or by a Hono route (HTTP) without any coupling to the transport layer.
 
-**How feature routes get mounted:**
+**Why routes are thin:**
 
 ```typescript
-// src/server/api/routes.ts
+// src/server/api/routes/feed.ts — thin route, calls service
 import { Hono } from 'hono'
-import { feedRoutes } from '@/features/feed/api/feed-routes'
-import { memeRoutes } from '@/features/meme-detail/api/meme-routes'
-import { commentRoutes } from '@/features/meme-detail/api/comment-routes'
-import { downloadRoutes } from '@/features/meme-detail/api/download-routes'
-import { uploadRoutes } from '@/features/upload/api/upload-routes'
-import { adminRoutes } from '@/features/admin/api/admin-routes'
+import { zValidator } from '@hono/zod-validator'
+import { z } from 'zod'
+import { getFeedMemes } from '@/features/feed/services/meme-service'
 
-const api = new Hono()
-  .basePath('/api')
+export const feedRoutes = new Hono()
+  .get('/', zValidator('query', z.object({ cursor: z.string().optional() })), async (c) => {
+    const { cursor } = c.req.valid('query')
+    const page = await getFeedMemes(cursor)
+    return c.json(page)
+  })
+**How routes get mounted in `server/api/index.ts`:**
+
+```typescript
+import { feedRoutes } from './routes/feed'
+import { commentRoutes } from './routes/comments'
+// ...
+
+const routes = app
+  .get('/health', ...)
   .route('/memes', feedRoutes)
-  .route('/memes', memeRoutes)
   .route('/memes', commentRoutes)
-  .route('/memes', downloadRoutes)
-  .route('/memes', uploadRoutes)
-  .route('/admin', adminRoutes)
+  // ... all chained for RPC type inference
 
-export { api }
-export type AppType = typeof api
+export default app
+export type AppType = typeof routes
 ```
 
 ---
