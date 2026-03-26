@@ -5,6 +5,8 @@ import { AppError } from '@/lib/errors'
 import { auth } from '@/lib/auth'
 import { db } from '@/server/db'
 import { sql } from 'drizzle-orm'
+import { feedRoutes } from './routes/feed'
+import { memeRoutes } from './routes/meme'
 
 const app = new Hono().basePath('/api')
 
@@ -86,6 +88,8 @@ const routes = app
       return c.json({ status: 'degraded' as const, db: 'disconnected' as const, timestamp: Date.now() }, 503)
     }
   })
+  .route('/memes', feedRoutes)
+  .route('/memes', memeRoutes)
 
 export default app
 export type AppType = typeof routes
