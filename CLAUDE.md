@@ -18,6 +18,15 @@ This means:
 
 The codebase is a live system. You operate as a RAG over it — reading fresh context for every decision, not generating from frozen knowledge. Every `import`, every API call, every config option is verified against what is actually installed, not what you were trained on.
 
+## Hono RPC Rules
+
+- **All routes MUST be chained** (`.get().post().put()`) for type inference. Statement-style (`app.get()` on separate lines) loses types and breaks the RPC client.
+- **Export `typeof routes`**, not `typeof app`. The variable capturing the chained calls carries the types.
+- **Feature routes return their chained Hono instance** from their file. The main `server/api/index.ts` composes them via `.route()` and exports the final type.
+- **RPC client at `src/lib/rpc.ts`** — initialized with `hc<AppType>('/api')`. Use this for all client-side API calls.
+- **Never use `c.notFound()`** in route handlers — it returns an untyped response. Use `c.json({ error }, 404)` instead.
+- **Zod validators infer client input types automatically** — `zValidator('json', schema)` means the RPC client knows the exact shape.
+
 ## Hard Rules
 
 - **Server Components by default.** `'use client'` on leaves only — never pages, never parents.
