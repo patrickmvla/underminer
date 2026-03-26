@@ -230,27 +230,36 @@ Simple grid of pending memes. Two buttons per meme: approve (checkmark) or rejec
 ```mermaid
 sequenceDiagram
     participant B as Browser
+    participant SC as Server Component
     participant H as Hono API
     participant DB as Supabase (Postgres)
     participant R2 as Cloudflare R2 (via CDN)
 
-    Note over B,R2: Initial Load
-    B->>H: GET /api/memes?limit=20
-    H->>DB: SELECT memes WHERE status='approved'<br/>ORDER BY created_at DESC LIMIT 20
-    DB-->>H: 20 memes + metadata + blurhash
-    H-->>B: JSON response with cursor
+    Note over B,R2: Initial Load (Server-Rendered)
+    SC->>DB: SELECT memes WHERE status='approved'<br/>ORDER BY created_at DESC LIMIT 20
+    DB-->>SC: 20 memes + metadata + blurhash
+    SC-->>B: SSR HTML with initial data as props
 
-    Note over B,R2: Render
-    B->>B: Render 20 cards with blurhash placeholders
+    Note over B,R2: Hydration
+    B->>B: TanStack Query initializes with SSR data<br/>(no loading state, no refetch)
+    B->>B: TanStack Virtual renders ~12 visible cards
     B->>R2: Lazy load images (via CDN)
     R2-->>B: WebP images from edge cache
 
-    Note over B,R2: Infinite Scroll (user scrolls near bottom)
+    Note over B,R2: Infinite Scroll (useInfiniteQuery)
+    B->>B: IntersectionObserver triggers fetchNextPage()
     B->>H: GET /api/memes?cursor=abc123&limit=20
     H->>DB: SELECT memes WHERE created_at < cursor<br/>ORDER BY created_at DESC LIMIT 20
     DB-->>H: Next 20 memes
     H-->>B: JSON response with next cursor
+    B->>B: TanStack Query appends page to cache<br/>TanStack Virtual renders new visible items
 ```
+
+### Server Component + TanStack Query Handoff
+
+The initial feed load is **server-rendered** — a Server Component fetches the first page of memes directly from the database (no API call, no client JS). This HTML is sent to the browser with the data embedded.
+
+When the Client Component hydrates, TanStack Query takes over with `initialData` from the server. There is no loading spinner, no flash of empty content, and no duplicate fetch. Subsequent pages are fetched client-side via `useInfiniteQuery` as the user scrolls.
 
 ### Cursor Pagination
 
