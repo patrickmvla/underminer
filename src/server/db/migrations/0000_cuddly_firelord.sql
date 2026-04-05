@@ -36,6 +36,7 @@ CREATE TABLE "downloads" (
 --> statement-breakpoint
 CREATE TABLE "memes" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"slug" text NOT NULL,
 	"submitted_by" text NOT NULL,
 	"title" text,
 	"r2_key" text NOT NULL,
@@ -49,7 +50,8 @@ CREATE TABLE "memes" (
 	"download_count" integer DEFAULT 0 NOT NULL,
 	"status" "meme_status" DEFAULT 'pending' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "memes_slug_unique" UNIQUE("slug")
 );
 --> statement-breakpoint
 CREATE TABLE "sessions" (
@@ -76,7 +78,7 @@ CREATE TABLE "users" (
 	"email" text NOT NULL,
 	"name" text NOT NULL,
 	"image" text,
-	"email_verified" timestamp with time zone,
+	"email_verified" boolean DEFAULT false NOT NULL,
 	"role" "user_role" DEFAULT 'user' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,

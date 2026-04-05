@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { getFeedMemes } from '@/features/feed/services/meme-service'
 import { MemeFeed } from '@/features/feed/components/meme-feed'
+import { UserMenu } from '@/features/auth/components/user-menu'
 
 function FeedSkeleton() {
   return (
@@ -30,8 +31,9 @@ export default function HomePage() {
   return (
     <main className="flex flex-col flex-1">
       <header className="border-b">
-        <div className="mx-auto max-w-[600px] px-4 py-3">
+        <div className="mx-auto max-w-[600px] px-4 py-3 flex items-center justify-between">
           <h1 className="text-lg font-semibold">Underminer</h1>
+          <UserMenu />
         </div>
       </header>
       <Suspense fallback={<FeedSkeleton />}>

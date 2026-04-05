@@ -1,6 +1,6 @@
 {
-  "id": "9ea47500-22ce-4d22-a115-b945b60e1957",
-  "prevId": "eee4b08c-8ad5-4c5f-a104-27704b9780f1",
+  "id": "6723d321-aeca-4784-995a-a4f73b23e292",
+  "prevId": "f48baf11-c3d7-4cb1-ad2c-4a0b9ca21d20",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -153,6 +153,12 @@
           "notNull": true,
           "default": 0
         },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -194,6 +200,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "comments_parent_id_comments_id_fk": {
+          "name": "comments_parent_id_comments_id_fk",
+          "tableFrom": "comments",
+          "tableTo": "comments",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -598,9 +617,10 @@
         },
         "email_verified": {
           "name": "email_verified",
-          "type": "timestamp with time zone",
+          "type": "boolean",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": false
         },
         "role": {
           "name": "role",

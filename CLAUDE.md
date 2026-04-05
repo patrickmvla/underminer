@@ -61,5 +61,7 @@ Next.js (App Router) · Hono (API, mounted in Next.js) · Supabase (Postgres onl
 | Dev Flow | `docs/005-development-flow.md` |
 | Performance | `docs/006-performance-philosophy.md` |
 | Error Handling | `docs/007-error-handling.md` |
+| Comments (ADR) | `docs/adrs/008-comment-system.md` |
+| Comments (RFC) | `docs/rfcs/008-comment-system.md` |
 | Hono | `docs/hono-llms.txt` (sub-agent only) |
 | Next.js | `node_modules/next/dist/docs/` |

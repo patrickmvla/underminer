@@ -14,7 +14,8 @@ function getImageSrc(meme: FeedMeme) {
   if (meme.r2Key.startsWith('seed/')) {
     return `https://picsum.photos/seed/${meme.id}/${meme.width}/${meme.height}`
   }
-  // TODO: return R2 CDN URL when configured
+  // TODO(r2-cdn): Replace with actual R2 CDN URL once domain is configured in next.config.ts
+  // Should be: `https://${R2_CDN_DOMAIN}/${meme.r2Key}`
   return `https://picsum.photos/seed/${meme.id}/${meme.width}/${meme.height}`
 }
 

@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       // Placeholder images for development
       new URL('https://picsum.photos/**'),
+      // Google profile images (OAuth avatars)
+      new URL('https://lh3.googleusercontent.com/**'),
       // R2 CDN — update with actual domain when configured
       // new URL('https://cdn.underminer.app/**'),
     ],
