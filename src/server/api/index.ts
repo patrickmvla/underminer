@@ -7,14 +7,16 @@ import { db } from '@/server/db'
 import { sql } from 'drizzle-orm'
 import { feedRoutes } from './routes/feed'
 import { memeRoutes } from './routes/meme'
+import { uploadRoutes } from './routes/upload'
+import { commentRoutes } from './routes/comments'
 
 const app = new Hono().basePath('/api')
 
 // ─── Global middleware ───────────────────────────────────
 app.use(requestId())
 
-// ─── Better Auth routes (/api/auth/**) ───────────────────
-app.on(['GET', 'POST'], '/auth/**', (c) => {
+// ─── Better Auth routes (/api/auth/*) ────────────────────
+app.on(['GET', 'POST'], '/auth/*', (c) => {
   return auth.handler(c.req.raw)
 })
 
@@ -90,6 +92,8 @@ const routes = app
   })
   .route('/memes', feedRoutes)
   .route('/memes', memeRoutes)
+  .route('/memes/upload', uploadRoutes)
+  .route('/memes', commentRoutes)
 
 export default app
 export type AppType = typeof routes

@@ -30,6 +30,7 @@ export type ErrorCode =
   | 'FORBIDDEN'
   | 'ALREADY_UPVOTED'
   | 'RATE_LIMITED'
+  | 'CROSS_MEME_REPLY'
   | 'INVALID_FILE_TYPE'
   | 'FILE_TOO_LARGE'
   | 'INTERNAL_ERROR'
@@ -53,4 +54,6 @@ export const Errors = {
     new AppError('Insufficient permissions', 'FORBIDDEN', 403),
   rateLimited: () =>
     new AppError('Rate limit exceeded', 'RATE_LIMITED', 429),
+  crossMemeReply: () =>
+    new AppError('Cannot reply to a comment on a different meme', 'CROSS_MEME_REPLY', 400),
 } as const

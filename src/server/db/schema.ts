@@ -2,10 +2,12 @@ import {
   pgTable,
   uuid,
   text,
+  boolean,
   timestamp,
   integer,
   pgEnum,
   uniqueIndex,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 
@@ -26,7 +28,7 @@ export const users = pgTable('users', {
   email: text('email').notNull().unique(),
   name: text('name').notNull(),
   image: text('image'),
-  emailVerified: timestamp('email_verified', { withTimezone: true }),
+  emailVerified: boolean('email_verified').notNull().default(false),
   role: userRoleEnum('role').notNull().default('user'),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
@@ -140,9 +142,10 @@ export const comments = pgTable('comments', {
   userId: text('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
-  parentId: uuid('parent_id'),
+  parentId: uuid('parent_id').references((): AnyPgColumn => comments.id, { onDelete: 'set null' }),
   content: text('content').notNull(),
   depth: integer('depth').notNull().default(0),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -201,9 +204,11 @@ export const memesRelations = relations(memes, ({ one, many }) => ({
   downloads: many(downloads),
 }))
 
-export const commentsRelations = relations(comments, ({ one }) => ({
+export const commentsRelations = relations(comments, ({ one, many }) => ({
   meme: one(memes, { fields: [comments.memeId], references: [memes.id] }),
   user: one(users, { fields: [comments.userId], references: [users.id] }),
+  parent: one(comments, { fields: [comments.parentId], references: [comments.id], relationName: 'replies' }),
+  replies: many(comments, { relationName: 'replies' }),
 }))
 
 export const upvotesRelations = relations(upvotes, ({ one }) => ({
